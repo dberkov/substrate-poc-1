@@ -1,0 +1,43 @@
+# Copyright 2026 Google LLC
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#      http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+# Example environment variables for the ADK calculator agent on Agent Substrpoc.
+# Copy this file to .poc-dev-env.sh and customize it for your environment.
+#
+#   cp hack/poc-dev-env.sh.example .poc-dev-env.sh
+#   $EDITOR .poc-dev-env.sh
+#
+# install-poc.sh sources .poc-dev-env.sh automatically when present.
+
+# --- GCP project ---
+export PROJECT_ID=${USER}-gke-dev
+export PROJECT_NUMBER=$(gcloud projects describe ${PROJECT_ID} --format="value(projectNumber)")
+
+
+# Set this if you are using an existing cluster with a different context name.
+export KUBECTL_CONTEXT=
+
+# --- Substrpoc ---
+# GCS bucket where the actor's memory snapshots are stored.
+export BUCKET_NAME=snapshot-substrpoc-test-${PROJECT_ID}
+
+# --- ko image build ---
+export KO_DOCKER_REPO="gcr.io/${PROJECT_ID}/substrpoc-poc-images"
+# Override default build platforms if needed.
+export KO_DEFAULTPLATFORMS=linux/amd64
+
+# --- ADK agent ---
+# Gemini API key (https://aistudio.google.com/apikey). Injected into the actor
+# container via the Secret crepocd by install-poc.sh --deploy-adk-calc.
+export GOOGLE_API_KEY=

@@ -1,0 +1,66 @@
+# Copyright 2026 Google LLC
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+# The ingress-broker sits between the client and the actor-hosted agent.
+# Endpoints:
+#   POST /run     — client-facing; forwards to the actor via atenet-router
+#                   and parks the request across actor suspend/resume.
+#   POST /notify  — agent-facing; the agent calls this after caching a result
+#                   so any parked /run for the same (sessionID, input) can
+#                   re-issue and pick up the cached answer.
+#
+# The broker keeps wait state in-process. A single replica is required so all
+# /run waiters share one process with /notify; do not scale beyond one replica.
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: ingress-broker
+  namespace: ate-demo-adk-calc
+spec:
+  selector:
+    app: ingress-broker
+  ports:
+  - name: http
+    port: 80
+    targetPort: 80
+
+---
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ingress-broker
+  namespace: ate-demo-adk-calc
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: ingress-broker
+  template:
+    metadata:
+      labels:
+        app: ingress-broker
+    spec:
+      containers:
+      - name: ingress-broker
+        image: ko://github.com/dberkov/substrate-poc-1/cmd/ingress-broker
+        command: ["/ko-app/ingress-broker"]
+        ports:
+        - containerPort: 80
+        env:
+        - name: ATENET_ADDR
+          value: "atenet-router.ate-system.svc:80"
