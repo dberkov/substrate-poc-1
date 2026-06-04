@@ -94,6 +94,10 @@ spec:
     # the same way it reaches the Gemini API.
     - name: BROKER_NOTIFY_URL
       value: "http://ingress-broker.ate-demo-adk-calc.svc/notify"
+    # URL of the MCP server hosting the calculator tool. Served in-cluster
+    # by the mcp-server Deployment in deploy/mcp-server.yaml.tmpl.
+    - name: CALC_MCP_URL
+      value: "http://mcp-server.ate-demo-adk-calc.svc/mcp"
   workerPoolRef:
     namespace: ate-demo-adk-calc
     name: adk-calc

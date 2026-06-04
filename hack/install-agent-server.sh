@@ -39,10 +39,13 @@ function usage() {
   echo ""
   echo "Options:"
   echo "  --deploy-all                          Deploy all"
+  echo "  --delete-all                          Delete all"
   echo "  --deploy-agent-server                 Deploy agent-server ActorTemplate using ko"
   echo "  --delete-agent-server                 Delete agent-server ActorTemplate from cluster"
   echo "  --deploy-ingress-broker               Deploy ingress-broker Deployment+Service using ko"
   echo "  --delete-ingress-broker               Delete ingress-broker resources from cluster"
+  echo "  --deploy-mcp-server                   Deploy mcp-server Deployment+Service using ko"
+  echo "  --delete-mcp-server                   Delete mcp-server resources from cluster"
   echo "  -h, --help                            Show this help message"
 }
 
@@ -100,10 +103,32 @@ delete_ingress_broker() {
   run_kubectl delete --ignore-not-found -f deploy/ingress-broker.yaml.tmpl
 }
 
+# Deploy the MCP server hosting the calculator tool. `ko apply` builds the
+# image from cmd/mcp-server, pushes it to ${KO_DOCKER_REPO}, and applies the
+# rendered manifest, which causes a rollout of the Deployment.
+deploy_mcp_server() {
+  log_step "deploy_mcp_server"
+  run_ko -f deploy/mcp-server.yaml.tmpl
+}
+
+delete_mcp_server() {
+  log_step "delete_mcp_server"
+  run_kubectl delete --ignore-not-found -f deploy/mcp-server.yaml.tmpl
+}
+
+
 deploy_all() {
   log_step "deploy_all"
+  deploy_mcp_server
   deploy_agent_server
   deploy_ingress_broker
+}
+
+delete_all() {
+  log_step "delete_all"
+  delete_agent_server
+  delete_ingress_broker
+  delete_mcp_server
 }
 
 if [ "$#" -eq 0 ]; then
@@ -124,10 +149,13 @@ done
 while [[ "$#" -gt 0 ]]; do
   case $1 in
     --deploy-all) deploy_all ;;
+    --delete-all) delete_all ;;
     --deploy-agent-server) deploy_agent_server ;;
     --delete-agent-server) delete_agent_server ;;
     --deploy-ingress-broker) deploy_ingress_broker ;;
     --delete-ingress-broker) delete_ingress_broker ;;
+    --deploy-mcp-server) deploy_mcp_server ;;
+    --delete-mcp-server) delete_mcp_server ;;
     *)
       echo "Error: unknown option: $1" >&2
       echo ""

@@ -24,6 +24,13 @@
 # /run waiters share one process with /notify; do not scale beyond one replica.
 
 apiVersion: v1
+kind: Namespace
+metadata:
+  name: ate-demo-adk-calc
+
+---
+
+apiVersion: v1
 kind: Service
 metadata:
   name: ingress-broker

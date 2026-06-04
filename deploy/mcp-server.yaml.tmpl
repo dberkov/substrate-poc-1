@@ -1,0 +1,64 @@
+# Copyright 2026 Google LLC
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+# The mcp-server hosts the calculator tool that the ADK agent calls over
+# MCP (Streamable HTTP). It runs in the same cluster as the agent-server
+# and is reachable in-cluster at:
+#   http://mcp-server.ate-demo-adk-calc.svc/mcp
+#
+# The agent-server reads CALC_MCP_URL to find this endpoint.
+
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: ate-demo-adk-calc
+
+---
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: mcp-server
+  namespace: ate-demo-adk-calc
+spec:
+  selector:
+    app: mcp-server
+  ports:
+  - name: http
+    port: 80
+    targetPort: 80
+
+---
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mcp-server
+  namespace: ate-demo-adk-calc
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mcp-server
+  template:
+    metadata:
+      labels:
+        app: mcp-server
+    spec:
+      containers:
+      - name: mcp-server
+        image: ko://github.com/dberkov/substrate-poc-1/cmd/mcp-server
+        command: ["/ko-app/mcp-server"]
+        ports:
+        - containerPort: 80

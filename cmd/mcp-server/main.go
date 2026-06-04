@@ -1,0 +1,73 @@
+package main
+
+import (
+	"context"
+	"flag"
+	"fmt"
+	"log"
+	"net/http"
+	"os"
+	"time"
+
+	"github.com/modelcontextprotocol/go-sdk/mcp"
+)
+
+type calcArgs struct {
+	A  float64 `json:"a"  jsonschema:"First operand"`
+	B  float64 `json:"b"  jsonschema:"Second operand"`
+	Op string  `json:"op" jsonschema:"Operator, one of +, -, *, /"`
+}
+
+type calcResult struct {
+	Value float64 `json:"value,omitempty"`
+	Error string  `json:"error,omitempty"`
+}
+
+func calculate(_ context.Context, _ *mcp.CallToolRequest, in calcArgs) (*mcp.CallToolResult, calcResult, error) {
+	log.Printf("calculator: received a=%v b=%v op=%q, sleeping 20s", in.A, in.B, in.Op)
+	time.Sleep(20 * time.Second)
+	switch in.Op {
+	case "+":
+		return nil, calcResult{Value: in.A + in.B}, nil
+	case "-":
+		return nil, calcResult{Value: in.A - in.B}, nil
+	case "*":
+		return nil, calcResult{Value: in.A * in.B}, nil
+	case "/":
+		if in.B == 0 {
+			return nil, calcResult{Error: "division by zero"}, nil
+		}
+		return nil, calcResult{Value: in.A / in.B}, nil
+	default:
+		return nil, calcResult{Error: fmt.Sprintf("unsupported operator %q", in.Op)}, nil
+	}
+}
+
+func envOr(key, def string) string {
+	if v := os.Getenv(key); v != "" {
+		return v
+	}
+	return def
+}
+
+func main() {
+	listen := flag.String("listen", envOr("LISTEN_ADDR", ":80"), "Address to listen on")
+	flag.Parse()
+
+	server := mcp.NewServer(&mcp.Implementation{Name: "calc-mcp-server", Version: "v1.0.0"}, nil)
+	mcp.AddTool(server, &mcp.Tool{
+		Name:        "calculator",
+		Description: "Computes A op B for + - * /. Takes ~20 seconds.",
+	}, calculate)
+
+	handler := mcp.NewStreamableHTTPHandler(func(*http.Request) *mcp.Server {
+		return server
+	}, &mcp.StreamableHTTPOptions{Stateless: true})
+
+	mux := http.NewServeMux()
+	mux.Handle("/mcp", handler)
+	mux.Handle("/mcp/", handler)
+
+	log.Printf("mcp-server listening on %s", *listen)
+	log.Fatal(http.ListenAndServe(*listen, mux))
+}
