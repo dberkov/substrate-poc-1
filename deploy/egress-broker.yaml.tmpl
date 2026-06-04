@@ -1,0 +1,83 @@
+# Copyright 2026 Google LLC
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+# The egress-broker sits between the agent (running inside a substrate
+# actor / gVisor sandbox) and the upstream MCP server. It exists to keep
+# long-running MCP tool calls alive across actor suspend/resume cycles:
+#
+#   1. The agent's MCP client POSTs to /mcp on this broker.
+#   2. The broker spawns a detached goroutine that calls the upstream MCP
+#      server and buffers the response.
+#   3. If the actor is suspended mid-call the agent->broker TCP connection
+#      drops, but the upstream call keeps running.
+#   4. When upstream returns, the broker calls substrate ateapi
+#      `ResumeActor` to wake the actor.
+#   5. The resumed agent retries the MCP request. The broker dedupes by
+#      (X-Actor-Id, body-hash), finds the buffered response, and replays it.
+#
+# Waiter state lives in-process, so only one replica is supported.
+
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: ate-demo-adk-calc
+
+---
+
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: egress-broker
+  namespace: ate-demo-adk-calc
+spec:
+  selector:
+    app: egress-broker
+  ports:
+  - name: http
+    port: 80
+    targetPort: 80
+
+---
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: egress-broker
+  namespace: ate-demo-adk-calc
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: egress-broker
+  template:
+    metadata:
+      labels:
+        app: egress-broker
+    spec:
+      containers:
+      - name: egress-broker
+        image: ko://github.com/dberkov/substrate-poc-1/cmd/egress-broker
+        command: ["/ko-app/egress-broker"]
+        ports:
+        - containerPort: 80
+        env:
+        # Upstream MCP server (same cluster, same namespace).
+        - name: MCP_UPSTREAM_URL
+          value: "http://mcp-server.ate-demo-adk-calc.svc/mcp"
+        # ateapi gRPC service used to resume suspended actors.
+        - name: ATEAPI_ADDR
+          value: "api.ate-system.svc:443"

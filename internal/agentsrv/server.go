@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"time"
 
+	agentpkg "github.com/dberkov/substrate-poc-1/internal/agent"
 	"google.golang.org/adk/agent"
 	"google.golang.org/adk/runner"
 	"google.golang.org/adk/session"
@@ -96,6 +97,20 @@ func (s *Server) HandleRun(w http.ResponseWriter, r *http.Request) {
 	// when the actor is suspended, we still want the goroutine to finish on
 	// resume, cache the result, and notify the broker.
 	runCtx := context.Background()
+
+	// // Stamp the actor ID (extracted from the inbound Host header, which atenet
+	// // sets to "<actor-id>.actors.resources.substrate.ate.dev") onto runCtx so
+	// // downstream MCP tool calls can identify which actor they belong to. The
+	// // egress-broker reads this from the X-Actor-Id header to decide which
+	// // actor to resume after the upstream call returns.
+	// actorID := agentpkg.ActorIDFromHost(r.Host)
+	actorID := req.SessionID
+	if actorID != "" {
+		log.Printf("run: session=%s actor=%s (from Host=%q)", req.SessionID, actorID, r.Host)
+		runCtx = agentpkg.WithActorID(runCtx, actorID)
+	} else {
+		log.Printf("run: session=%s WARNING no actor ID could be extracted from Host=%q", req.SessionID, r.Host)
+	}
 
 	msg := &genai.Content{
 		Role:  "user",

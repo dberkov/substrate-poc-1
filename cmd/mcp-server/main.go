@@ -60,9 +60,14 @@ func main() {
 		Description: "Computes A op B for + - * /. Takes ~20 seconds.",
 	}, calculate)
 
+	// JSONResponse forces application/json single-shot responses instead of
+	// text/event-stream. The egress-broker needs a fixed-shape envelope to
+	// rewrite the JSON-RPC `id` on replay (see internal/egressbroker), and
+	// SSE-stream EOF was confusing the ADK MCP client into refreshing its
+	// session after every tool call.
 	handler := mcp.NewStreamableHTTPHandler(func(*http.Request) *mcp.Server {
 		return server
-	}, &mcp.StreamableHTTPOptions{Stateless: true})
+	}, &mcp.StreamableHTTPOptions{Stateless: true, JSONResponse: true})
 
 	mux := http.NewServeMux()
 	mux.Handle("/mcp", handler)

@@ -46,6 +46,8 @@ function usage() {
   echo "  --delete-ingress-broker               Delete ingress-broker resources from cluster"
   echo "  --deploy-mcp-server                   Deploy mcp-server Deployment+Service using ko"
   echo "  --delete-mcp-server                   Delete mcp-server resources from cluster"
+  echo "  --deploy-egress-broker                Deploy egress-broker Deployment+Service using ko"
+  echo "  --delete-egress-broker                Delete egress-broker resources from cluster"
   echo "  -h, --help                            Show this help message"
 }
 
@@ -116,10 +118,24 @@ delete_mcp_server() {
   run_kubectl delete --ignore-not-found -f deploy/mcp-server.yaml.tmpl
 }
 
+# Deploy the egress-broker that buffers MCP tool calls across actor
+# suspend/resume cycles. `ko apply` builds the image from cmd/egress-broker,
+# pushes it to ${KO_DOCKER_REPO}, and applies the rendered manifest, which
+# triggers a rollout of the Deployment.
+deploy_egress_broker() {
+  log_step "deploy_egress_broker"
+  run_ko -f deploy/egress-broker.yaml.tmpl
+}
+
+delete_egress_broker() {
+  log_step "delete_egress_broker"
+  run_kubectl delete --ignore-not-found -f deploy/egress-broker.yaml.tmpl
+}
 
 deploy_all() {
   log_step "deploy_all"
   deploy_mcp_server
+  deploy_egress_broker
   deploy_agent_server
   deploy_ingress_broker
 }
@@ -128,6 +144,7 @@ delete_all() {
   log_step "delete_all"
   delete_agent_server
   delete_ingress_broker
+  delete_egress_broker
   delete_mcp_server
 }
 
@@ -156,6 +173,9 @@ while [[ "$#" -gt 0 ]]; do
     --delete-ingress-broker) delete_ingress_broker ;;
     --deploy-mcp-server) deploy_mcp_server ;;
     --delete-mcp-server) delete_mcp_server ;;
+    --deploy-egress-broker) deploy_egress_broker ;;
+    --delete-egress-broker) delete_egress_broker ;;
+    --redeploy-egress-broker) redeploy_egress_broker ;;
     *)
       echo "Error: unknown option: $1" >&2
       echo ""

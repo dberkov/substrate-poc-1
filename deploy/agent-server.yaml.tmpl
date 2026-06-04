@@ -94,10 +94,18 @@ spec:
     # the same way it reaches the Gemini API.
     - name: BROKER_NOTIFY_URL
       value: "http://ingress-broker.ate-demo-adk-calc.svc/notify"
-    # URL of the MCP server hosting the calculator tool. Served in-cluster
-    # by the mcp-server Deployment in deploy/mcp-server.yaml.tmpl.
+    # The agent's MCP client points at the egress-broker, not the MCP server
+    # directly. The broker buffers tool calls so the actor can be suspended
+    # mid-call; on resume the agent re-issues the same request and the broker
+    # replays the cached response. See deploy/egress-broker.yaml.tmpl.
+    #
+    # Actor identity is NOT injected here. The agent-server extracts the
+    # actor ID from the inbound Host header (atenet routes with Host
+    # "<actor-id>.actors.resources.substrate.ate.dev") and propagates it
+    # through Go context to the MCP RoundTripper, which stamps it as
+    # X-Actor-Id on every outbound MCP request to the broker.
     - name: CALC_MCP_URL
-      value: "http://mcp-server.ate-demo-adk-calc.svc/mcp"
+      value: "http://egress-broker.ate-demo-adk-calc.svc/mcp"
   workerPoolRef:
     namespace: ate-demo-adk-calc
     name: adk-calc
