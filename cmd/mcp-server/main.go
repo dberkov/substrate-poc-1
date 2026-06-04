@@ -23,8 +23,12 @@ type calcResult struct {
 	Error string  `json:"error,omitempty"`
 }
 
-func calculate(_ context.Context, _ *mcp.CallToolRequest, in calcArgs) (*mcp.CallToolResult, calcResult, error) {
-	log.Printf("calculator: received a=%v b=%v op=%q, sleeping 20s", in.A, in.B, in.Op)
+func calculate(_ context.Context, _ *mcp.CallToolRequest, in calcArgs) (_ *mcp.CallToolResult, res calcResult, _ error) {
+	defer func() {
+		log.Printf("calculator: result is=%v", res)
+	}()
+	log.Printf("calculator: received a=%v b=%v op=%q", in.A, in.B, in.Op)
+	log.Printf("calculator: sleeping for 20 sec...")
 	time.Sleep(20 * time.Second)
 	switch in.Op {
 	case "+":

@@ -79,7 +79,7 @@ Build and run:
 
 ```bash
 go build -o bin/client ./cmd/client
-./bin/client --ateapi=localhost:8080 --ingress=localhost:8000
+./bin/client --ateapi=localhost:8080 --ingress=localhost:8000 --delete-on-exit=true
 ```
 
 The client will:

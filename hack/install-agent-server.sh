@@ -132,8 +132,19 @@ delete_egress_broker() {
   run_kubectl delete --ignore-not-found -f deploy/egress-broker.yaml.tmpl
 }
 
+deploy_k8s_ns() {
+  log_step "create k8s ns"
+  run_kubectl apply -f deploy/ns.yaml
+}
+
+delete_k8s_ns() {
+  log_step "delete k8s ns"
+  run_kubectl delete --ignore-not-found -f deploy/ns.yaml
+}
+
 deploy_all() {
   log_step "deploy_all"
+  deploy_k8s_ns
   deploy_mcp_server
   deploy_egress_broker
   deploy_agent_server
@@ -146,6 +157,7 @@ delete_all() {
   delete_ingress_broker
   delete_egress_broker
   delete_mcp_server
+  delete_k8s_ns
 }
 
 if [ "$#" -eq 0 ]; then

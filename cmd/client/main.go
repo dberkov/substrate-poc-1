@@ -102,11 +102,11 @@ func main() {
 		log.Fatalf("Failed to create actor: %v", err)
 	}
 
-	// 3. Resume the actor.
-	log.Printf("Resuming actor %s...", actorID)
-	if _, err := cli.ResumeActor(ctx, &ateapipb.ResumeActorRequest{ActorId: actorID}); err != nil {
-		log.Fatalf("Failed to resume actor: %v", err)
-	}
+	// // 3. Resume the actor.
+	// log.Printf("Resuming actor %s...", actorID)
+	// if _, err := cli.ResumeActor(ctx, &ateapipb.ResumeActorRequest{ActorId: actorID}); err != nil {
+	// 	log.Fatalf("Failed to resume actor: %v", err)
+	// }
 	log.Println("Actor ready.")
 
 	// Suspend (and optionally delete) the actor on exit.
@@ -174,6 +174,10 @@ func main() {
 				continue
 			}
 			fmt.Printf("Result: %s\n", result.Result)
+			log.Printf("Suspending actor %s...", actorID)
+			if _, err := cli.SuspendActor(ctx, &ateapipb.SuspendActorRequest{ActorId: actorID}); err != nil {
+				log.Printf("Failed to suspend actor: %v", err)
+			}
 		}
 	}
 }
